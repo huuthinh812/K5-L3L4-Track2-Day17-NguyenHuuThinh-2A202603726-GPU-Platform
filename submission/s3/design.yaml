@@ -1,0 +1,56 @@
+app:
+  name: LogiX-VN · Phân loại kiện hàng qua camera
+  one_line: Gợi ý làn phân loại từ ảnh cắt của kiện hàng cho nhân viên tại trạm kho.
+load:
+  peak_rps: 1200
+  peak_to_avg: 4
+  slo_p95_ms: 300
+  assumption_why: Mở rộng từ 1 lên 100 trạm, mỗi trạm gửi tối đa 12 ảnh/giây trong hai giờ nhập hàng, một ảnh mỗi request.
+tiers:
+  - name: parcel-api
+    kind: Deployment
+    bound: cpu
+    load_share: 1.0
+    per_replica_rps: 400
+    target_util: 0.65
+    replicas_peak: 5
+    replicas_min: 2
+    latency_s: 0.015
+    in_flight: 18
+    cold_start_s: 2
+    scale_signal: cpu
+    gpu: {type: none, per_replica: 0, sharing: none}
+  - name: parcel-inference
+    kind: Deployment
+    bound: gpu
+    load_share: 1.0
+    per_replica_rps: 1250
+    target_util: 0.65
+    replicas_peak: 2
+    replicas_min: 1
+    latency_s: 0.14
+    in_flight: 168
+    cold_start_s: 45
+    scale_signal: queue_depth
+    gpu: {type: NVIDIA T4, per_replica: 1, sharing: dedicated}
+evidence:
+  from_s1: {X_gpu_img_s: 2500.0, T_cold_s: 20.0, source: fixture, valid: false}
+  from_s2: {queue_policy_p95_wait_s: 14, cpu_policy_p95_wait_s: 121, simulation_seed: 1733}
+cost:
+  gpu_hour_usd: 0.35
+  gpu_hours_per_day_min: 24
+  gpu_hours_per_day_peak: 48
+  usd_per_1k_requests: 0.000162037
+failure_modes:
+  - what: Camera rung hoặc ảnh bị tối khiến model phân sai làn.
+    detect: Theo dõi ảnh lỗi và tỷ lệ điểm tin cậy thấp theo từng camera.
+    respond: Chuyển ảnh nghi ngờ sang bàn thủ công và báo nhân viên hiệu chỉnh camera.
+  - what: Checkpoint tải lỗi hoặc kernel CUDA không chạy được trên T4 sau rollout.
+    detect: Pod ở trạng thái chưa Ready, startup probe thất bại hoặc có lỗi CUDA khi warm-up.
+    respond: Giữ worker ổn định phục vụ và rollback image về bản đã warm-up thành công.
+  - what: Kiện bị gửi lại khi worker chết sau khi dự đoán nhưng trước khi xác nhận.
+    detect: Theo dõi số lần giao lại trong Redis Stream và số ID kiện trùng.
+    respond: Ghi kết quả theo khóa camera và ID kiện, dùng thao tác ghi có điều kiện trước khi ACK.
+  - what: Đợt ảnh tràn hàng đợi trong lúc GPU mới đang khởi động.
+    detect: Theo dõi tuổi yêu cầu cũ nhất, queue depth và số pod Ready.
+    respond: Giới hạn chờ 50 ms, trả 429 kèm Retry-After khi hết ngân sách và chuyển sang làn thủ công nếu quá hạn.

@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parcel-api
+  namespace: logix
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: parcel-api
+  template:
+    metadata:
+      labels:
+        app: parcel-api
+    spec:
+      nodeSelector:
+        cloud.google.com/gke-nodepool: parcel-cpu
+      containers:
+        - name: api
+          image: registry.example.com/logix/parcel-api:v1
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: {name: parcel-queue, key: url}
+            - {name: REQUEST_DEADLINE_MS, value: "300"}
+            - {name: MAX_QUEUE_WAIT_MS, value: "50"}
+            - {name: MAX_QUEUE_DEPTH, value: "60"}
+          resources:
+            requests: {cpu: "1", memory: 512Mi}
+            limits: {memory: 1Gi}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: parcel-api
+  namespace: logix
+spec:
+  selector:
+    app: parcel-api
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: parcel-api
+  namespace: logix
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: parcel-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 65}
