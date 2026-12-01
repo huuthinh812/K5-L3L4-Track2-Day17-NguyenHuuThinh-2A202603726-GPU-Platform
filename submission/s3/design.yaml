@@ -24,7 +24,7 @@ tiers:
     kind: Deployment
     bound: gpu
     load_share: 1.0
-    per_replica_rps: 1250
+    per_replica_rps: 1178.2877602537549
     target_util: 0.65
     replicas_peak: 2
     replicas_min: 1
@@ -34,8 +34,8 @@ tiers:
     scale_signal: queue_depth
     gpu: {type: NVIDIA T4, per_replica: 1, sharing: dedicated}
 evidence:
-  from_s1: {X_gpu_img_s: 2500.0, T_cold_s: 20.0, source: fixture, valid: false}
-  from_s2: {queue_policy_p95_wait_s: 14, cpu_policy_p95_wait_s: 121, simulation_seed: 1733}
+  from_s1: {X_gpu_img_s: 2356.5755205075097, T_cold_s: 0.7203570169999693, source: bench_workers4.json, valid: true}
+  from_s2: {queue_policy_p95_wait_s: 1, cpu_policy_p95_wait_s: 121, simulation_seed: 1733}
 cost:
   gpu_hour_usd: 0.35
   gpu_hours_per_day_min: 24

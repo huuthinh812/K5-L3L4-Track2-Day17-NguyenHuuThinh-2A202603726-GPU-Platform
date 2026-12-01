@@ -1,0 +1,20 @@
+{
+  "commits": {
+    "workers1": "c4403e8394cb0469df6df520f1f13b8095dc2bbd",
+    "loss_sync": "525992b0399a20a4b66b95e54ab01950c2da0e0b",
+    "infer_batch64": "59bd494e5ac54fa3638189d79b531c5cc2a946fc",
+    "workers4": "ff4cfbc168ef0fabc4ccc195e1419336e3a7579e",
+    "infer_amp": "6b00149a9b2b4b7de283e53b8562e4a8c3d7b637",
+    "baseline": "5b3b09a6342150c5211d84940dfc75202e88347c"
+  },
+  "same_runtime_as_original": false,
+  "qualified": [
+    "workers1",
+    "loss_sync",
+    "infer_batch64",
+    "workers4",
+    "infer_amp"
+  ],
+  "best": "workers4",
+  "errors": {}
+}

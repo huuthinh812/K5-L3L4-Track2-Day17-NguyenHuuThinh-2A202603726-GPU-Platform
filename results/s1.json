@@ -1,11 +1,11 @@
 {
-  "source": "FIXTURE — placeholder until the reference T4 run; use only if your Section 1 is unfinished",
-  "fixture": true,
-  "gpu": "Tesla T4 (placeholder)",
-  "valid": false,
-  "X_gpu_img_s": 2500.0,
-  "batch": 256,
-  "p50_ms": 95.0,
-  "p95_ms": 110.0,
-  "T_cold_s": 20.0
+  "source": "bench_workers4.json",
+  "gpu": "Tesla T4",
+  "valid": true,
+  "X_gpu_img_s": 2356.5755205075097,
+  "batch": 64,
+  "p50_ms": 10.670009000023128,
+  "p95_ms": 20.49264540007698,
+  "T_cold_s": 0.7203570169999693,
+  "time": 1796132998.0994558
 }
