@@ -40,6 +40,19 @@ Lượt scaling dùng `T(1)` của chính process runner làm mốc. Với từn
 
 Fit bình phương tối thiểu trên dạng `T(n)/T(1) − 1/n = s · (1 − 1/n)` cho ba mốc 2, 4 và 8 process cho **s ≈ 0,192**. Đây là ước lượng hiệu dụng của lượt đo. `s` tăng theo số process, phù hợp với chi phí tạo pool và điều phối tăng lên, cùng việc các worker có thể chạy trên hỗn hợp 2 nhân P và 8 nhân E. Từ 4 lên 8 process, thời gian chỉ giảm khoảng 0,214 s. Phép đo này chưa tách riêng chi phí khởi tạo khỏi thời gian xử lý từng tác vụ.
 
-## So sánh policy ở CP4
+## CP4 — Shard và so sánh policy
 
-Sẽ bổ sung p95 wait, worker-giây và chi phí sau khi chạy hai policy trên cùng trace và cold start.
+Chia theo ID kiện đầy đủ và hash BLAKE2b để mọi process tính cùng một rank. Với 6.000 kiện, bốn worker lần lượt nhận 1.525, 1.447, 1.481 và 1.547 kiện. Cả 6.000 kiện được xử lý đúng một lần. Imbalance bằng `1.547 / (6.000/4) = 1,0313`. [Kết quả shard](../../results/s2/shard.json)
+
+Replay dùng cùng trace seed `1733`, công suất 8 tác vụ/giây mỗi worker và cold start 20 giây từ fixture S1. Cả hai policy phục vụ tổng cộng 1.609 tác vụ. Chi phí mô phỏng bằng worker-giây cộng `0,2 × số giây-tác vụ chờ quá SLO 2 s`. [Fixture S1](../../results/s1.json) · [CPU replay](../../results/s2/autoscale_cpu_sim.json) · [Queue replay](../../results/s2/autoscale_queue_sim.json)
+
+| Chỉ số | CPU | Queue |
+| --- | ---: | ---: |
+| p95 chờ (s) | 121 | 14 |
+| Worker-giây | 203 | 600 |
+| Tỷ lệ chờ quá SLO 2 s | 92,67% | 64,45% |
+| Giây-tác vụ chờ quá SLO | 96.338 | 7.802 |
+| Chi phí mô phỏng | 19.470,6 | 2.160,4 |
+| Số lần thay đổi số worker | 0 | 7 |
+
+Policy CPU giữ một worker vì worker IO-bound chỉ dùng khoảng 15% CPU ngay cả khi bận. Policy queue dùng độ dài hàng đợi, tốc độ tăng backlog và công suất mỗi worker để thêm worker. Worker đang khởi động được tính trong tổng đã yêu cầu, còn worker Ready mới phục vụ. Hàng đợi phải trống đủ lâu trước khi giảm dần worker. Trên trace này, cách đó tốn thêm 397 worker-giây nhưng giảm p95 khoảng 88,4% và giảm chi phí mô phỏng khoảng 88,9%. p95 14 s vẫn vượt SLO 2 s vì các worker mới mất 20 s để Ready. Cả sáu lượt tự kiểm với seed công khai đạt mức chi phí tối đa 1,25× tham chiếu. [Code policy](../../lab/s2/policy.py)
