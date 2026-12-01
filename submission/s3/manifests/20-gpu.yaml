@@ -4,10 +4,9 @@ metadata:
   name: parcel-inference
   namespace: logix
 spec:
-  replicas: 1
   strategy:
     type: RollingUpdate
-    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
   selector:
     matchLabels:
       app: parcel-inference
@@ -19,6 +18,13 @@ spec:
       terminationGracePeriodSeconds: 30
       nodeSelector:
         cloud.google.com/gke-accelerator: nvidia-tesla-t4
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: parcel-inference
+              topologyKey: kubernetes.io/hostname
       tolerations:
         - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
       containers:

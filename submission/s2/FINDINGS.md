@@ -1,4 +1,4 @@
-# S2 — Kết quả CP3
+# S2 — Kết quả CP3 và CP4
 
 Matrix chạy trên Windows 11, Python 3.14.3, với 8 worker trên laptop có 12 luồng CPU. Dự đoán được commit tại `b8db28a` trước matrix. Hash của file dự đoán khớp `predictions_sha` trong kết quả đo. [Kiểm tra laptop](../../results/local.json) · [Dự đoán ban đầu](predictions.yaml) · [Matrix](../../results/s2/matrix.json)
 
@@ -38,7 +38,7 @@ Lượt scaling dùng `T(1)` của chính process runner làm mốc. Với từn
 | 4 | 1,535 | 2,529 | 63,2% | 0,194 |
 | 8 | 1,321 | 2,939 | 36,7% | 0,246 |
 
-Fit bình phương tối thiểu trên dạng `T(n)/T(1) − 1/n = s · (1 − 1/n)` cho ba mốc 2, 4 và 8 process cho **s ≈ 0,192**. Đây là ước lượng hiệu dụng của lượt đo. `s` tăng theo số process, phù hợp với chi phí tạo pool và điều phối tăng lên, cùng việc các worker có thể chạy trên hỗn hợp 2 nhân P và 8 nhân E. Từ 4 lên 8 process, thời gian chỉ giảm khoảng 0,214 s. Phép đo này chưa tách riêng chi phí khởi tạo khỏi thời gian xử lý từng tác vụ.
+Fit bình phương tối thiểu trên dạng `T(n)/T(1) − 1/n = s · (1 − 1/n)` cho ba mốc 2, 4 và 8 process cho **s hiệu dụng ≈ 0,192**. `s` suy ra từ từng mốc tăng từ 0,025 lên 0,246, cho thấy mô hình với một `s` cố định chỉ xấp xỉ các phép đo. Hệ số fit gom cả thời gian tuần tự và các ảnh hưởng phụ thuộc số worker, chẳng hạn chi phí tạo pool, điều phối và tốc độ khác nhau của 2 nhân P và 8 nhân E. Dữ liệu hiện tại chưa tách các ảnh hưởng này để ước lượng tỷ lệ code chạy tuần tự. Từ 4 lên 8 process, thời gian chỉ giảm khoảng 0,214 s.
 
 ## CP4 — Shard và so sánh policy
 

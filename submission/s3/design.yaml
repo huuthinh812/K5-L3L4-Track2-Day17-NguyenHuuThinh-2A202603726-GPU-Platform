@@ -5,7 +5,7 @@ load:
   peak_rps: 1200
   peak_to_avg: 4
   slo_p95_ms: 300
-  assumption_why: Mở rộng từ 1 lên 100 trạm, mỗi trạm gửi tối đa 12 ảnh/giây trong hai giờ nhập hàng, một ảnh mỗi request.
+  assumption_why: Mở rộng từ 1 lên 100 trạm, giả định mỗi trạm xử lý tối đa 4 kiện/giây và gửi 3 ảnh liên tiếp mỗi kiện, một ảnh mỗi request.
 tiers:
   - name: parcel-api
     kind: Deployment
@@ -33,14 +33,22 @@ tiers:
     cold_start_s: 45
     scale_signal: queue_depth
     gpu: {type: NVIDIA T4, per_replica: 1, sharing: dedicated}
+availability:
+  gpu_peak_ready_replicas: 3
+  gpu_failures_tolerated_at_peak: 1
+  gpu_rollout_max_surge: 1
+  gpu_rollout_max_unavailable: 0
+  gpu_namespace_quota: 4
 evidence:
   from_s1: {X_gpu_img_s: 2356.5755205075097, T_cold_s: 0.7203570169999693, source: bench_workers4.json, valid: true}
   from_s2: {queue_policy_p95_wait_s: 1, cpu_policy_p95_wait_s: 121, simulation_seed: 1733}
 cost:
   gpu_hour_usd: 0.35
   gpu_hours_per_day_min: 24
-  gpu_hours_per_day_peak: 48
-  usd_per_1k_requests: 0.000162037
+  gpu_hours_per_day_peak: 72
+  gpu_hours_per_day_scheduled: 28.1666666667
+  usd_per_1k_requests: 0.000380337
+  usd_per_1k_requests_peak: 0.000243056
 failure_modes:
   - what: Camera rung hoặc ảnh bị tối khiến model phân sai làn.
     detect: Theo dõi ảnh lỗi và tỷ lệ điểm tin cậy thấp theo từng camera.
@@ -54,3 +62,6 @@ failure_modes:
   - what: Đợt ảnh tràn hàng đợi trong lúc GPU mới đang khởi động.
     detect: Theo dõi tuổi yêu cầu cũ nhất, queue depth và số pod Ready.
     respond: Giới hạn chờ 50 ms, trả 429 kèm Retry-After khi hết ngân sách và chuyển sang làn thủ công nếu quá hạn.
+  - what: Mất một node T4 trong giờ cao điểm.
+    detect: Số replica infer Available giảm từ 3 xuống 2 và có node GPU lỗi hoặc mất kết nối.
+    respond: Hai replica còn lại nhận việc trong lúc thay node. Nếu còn dưới hai replica hoặc SLO bị vượt, giới hạn tải và dùng làn thủ công.

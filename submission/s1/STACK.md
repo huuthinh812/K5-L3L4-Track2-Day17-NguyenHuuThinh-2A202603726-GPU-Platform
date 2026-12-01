@@ -25,9 +25,3 @@ Khi PyTorch khởi tạo CUDA, runtime truy vấn thiết bị qua driver, chẳ
 ## Image chỉ chứa kernel `sm_90` trên Tesla T4
 
 `sm_90` là mã máy cho Hopper (compute capability 9.0). Tesla T4 dùng Turing (7.5), nên kernel `sm_90` không chạy được trên T4. PTX nhắm `compute_90` cũng không thể biên dịch ngược cho T4. Với driver tương thích và GPU được cấp cho container, PyTorch vẫn có thể nhận diện thiết bị. Khi gọi một kernel không có mã phù hợp với T4, CUDA có thể trả `cudaErrorNoKernelImageForDevice` (209). [NVIDIA Turing Compatibility Guide](https://docs.nvidia.com/cuda/turing-compatibility-guide/) · [NVIDIA Hopper Compatibility Guide](https://docs.nvidia.com/cuda/hopper-compatibility-guide/) · [CUDA Runtime API](https://docs.nvidia.com/cuda/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html)
-
-Chạy cell dưới đây trên Colab ngoài thời gian benchmark để xem danh sách kiến trúc của bản PyTorch đang cài. [PyTorch `torch.cuda.get_arch_list()`](https://docs.pytorch.org/docs/main/generated/torch.cuda.get_arch_list.html)
-
-```python
-!python -c "import torch; print(torch.cuda.get_arch_list())"
-```

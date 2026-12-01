@@ -8,7 +8,7 @@ spec:
     name: parcel-inference
   pollingInterval: 5
   minReplicaCount: 1
-  maxReplicaCount: 2
+  maxReplicaCount: 3
   advanced:
     horizontalPodAutoscalerConfig:
       behavior:
@@ -27,4 +27,4 @@ spec:
         timezone: Asia/Ho_Chi_Minh
         start: "55 17 * * *"
         end: "0 20 * * *"
-        desiredReplicas: "2"
+        desiredReplicas: "3"

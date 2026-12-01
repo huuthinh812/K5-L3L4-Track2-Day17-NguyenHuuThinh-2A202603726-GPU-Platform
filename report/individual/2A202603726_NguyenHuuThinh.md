@@ -9,7 +9,7 @@
 - Lớp:L3/L4
 - Email:26ai.thinhnh2@vinuni.edu.vn
 - Link repo bài nộp:https://github.com/huuthinh812/K5-L3L4-Track2-Day17-NguyenHuuThinh-2A202603726-GPU-Platform.git
-- Ngày học Day17 theo lịch lớp: Chờ xác nhận từ lịch lớp hoặc LMS.
+- Ngày học Day17 theo lịch lớp: 01/12/2026
 - Môi trường S1 và laptop S2: S1 dùng Google Colab, Tesla T4 (15.360 MiB, compute capability 7.5, `sm_75`), 2 vCPU, Linux 6.6.159+, Python 3.13.16, driver NVIDIA 580.82.07, PyTorch 2.14.1+cu130, CUDA build 13.0 và cuDNN 92800. S2 dùng Windows 11, Intel Core i5-1235U (10 nhân, 12 luồng) và Python 3.14.3. [S1 env.json](../../results/env.json) · [S2 local.json](../../results/local.json)
 - Nguồn S1: Lượt Colab T4 đo lại baseline và cả năm tag tối ưu trên cùng runtime. Chọn `workers4` vì có throughput infer cao nhất trong các lượt hợp lệ. Export dùng làm đầu vào S2 và S3. Baseline ban đầu giữ trong commit `5b3b09a` và thư mục `original/`. [Baseline đo lại](../../results/s1/bench_baseline.json) · [Baseline ban đầu](../../results/s1/original/bench_baseline.json) · [S1 export](../../results/s1.json)
 
@@ -31,11 +31,11 @@ Shard xử lý đúng 6.000 kiện, mất 0, trùng 0 và imbalance 1,0313×. Tr
 
 ### S3 — Thiết kế scale
 
-LogiX-VN gợi ý làn phân loại từ ảnh kiện cho 100 trạm kho. Với tải giả định 1.200 request/s và công suất suy từ tag `workers4`, thiết kế tính 5 API replica và 2 replica T4 ở peak. SLO end-to-end đặt ở p95 300 ms và một GPU được giữ ấm ngoài peak. [design.yaml](../../submission/s3/design.yaml) · [DESIGN.md](../../submission/s3/DESIGN.md) · [Namespace và quota](../../submission/s3/manifests/00-namespace.yaml) · [API](../../submission/s3/manifests/10-api.yaml) · [GPU](../../submission/s3/manifests/20-gpu.yaml) · [GPU autoscaler](../../submission/s3/manifests/30-gpu-scale.yaml)
+LogiX-VN gợi ý làn phân loại từ ảnh kiện cho 100 trạm kho. Với tải giả định 1.200 request/s, thiết kế tính 5 API replica và 2 T4 cho công suất, rồi lập lịch 3 T4 Ready ở peak để dự phòng mất một replica. SLO end-to-end là p95 300 ms. Công suất GPU khi batch động cần được kiểm tải để xác nhận sizing. [design.yaml](../../submission/s3/design.yaml) · [DESIGN.md](../../submission/s3/DESIGN.md) · [Namespace và quota](../../submission/s3/manifests/00-namespace.yaml) · [API](../../submission/s3/manifests/10-api.yaml) · [GPU](../../submission/s3/manifests/20-gpu.yaml) · [GPU autoscaler](../../submission/s3/manifests/30-gpu-scale.yaml)
 
 ## 4. Quyết định kỹ thuật
 
-Thử 1 worker trước vì profile train ban đầu ghi nhận trung vị 8,45 ms/bước chờ batch. Lượt `workers1` chỉ tăng train 2,5% và giảm infer 8,9% trên baseline đo lại. `workers4` được chọn theo throughput infer. Cấu hình `infer_batch64` với một worker có p95 và cold start thấp hơn, nên phù hợp để kiểm tra thêm nếu ưu tiên hai chỉ số đó. S2 dùng BLAKE2b của toàn bộ ID kiện để chia ổn định và dùng backlog để scale. **1 s** là phân vị 95 của thời gian từ lúc tác vụ vào queue tới lúc được worker lấy trong replay một giây mỗi tick. Nếu cold start tăng, p95 có thể tăng theo lượng việc đến trước khi worker bổ sung Ready. [Phân tích S1](../../submission/s1/OPTIMISE.md) · [Policy](../../lab/s2/policy.py) · [Queue replay](../../results/s2/autoscale_queue_sim.json)
+Thử 1 worker trước vì profile train ban đầu ghi nhận trung vị 8,45 ms/bước chờ batch. Lượt `workers1` ghi nhận train cao hơn 2,5% và infer thấp hơn 8,9% so với baseline đo lại. `workers4` được chọn vì có throughput infer cao nhất quan sát được. `infer_batch64` với một worker ghi nhận p95 và cold start thấp hơn. Cần đo lặp để xác định các chênh lệch có tái lập được hay không. S2 dùng BLAKE2b của toàn bộ ID kiện để chia ổn định và dùng backlog để scale. **1 s** là phân vị 95 của thời gian từ lúc tác vụ vào queue tới lúc được worker lấy trong replay một giây mỗi tick. Nếu cold start tăng, p95 có thể tăng theo lượng việc đến trước khi worker bổ sung Ready. [Phân tích S1](../../submission/s1/OPTIMISE.md) · [Policy](../../lab/s2/policy.py) · [Queue replay](../../results/s2/autoscale_queue_sim.json)
 
 ## 5. Khó khăn và cách xử lý
 
@@ -44,11 +44,11 @@ Laptop dùng Intel Iris Xe nên CP2 chạy trên Colab. Colab cấp một runtim
 ## 6. Tự đánh giá
 
 - CP1 đã có kiểm tra GPU, kiểm tra laptop và `data/cifar10k.npz`.
-- CP2 có benchmark và profile baseline, năm lượt hợp lệ và export `workers4`. `infer_amp` làm throughput infer giảm và p95 tăng so với `workers4`.
+- CP2 có benchmark và profile baseline, năm lượt hợp lệ và export `workers4`. Trong lượt đo duy nhất, `infer_amp` ghi nhận throughput infer thấp hơn và p95 cao hơn `workers4`.
 - CP3 đã commit dự đoán trước khi đo, chạy `s2 spawn`, đo matrix và scaling, rồi đối chiếu kết quả trong `FINDINGS.md`.
 - CP4 có shard, hai policy replay và `s2.json`. CP5 có thiết kế, bốn manifest mẫu và đạt `s3 check` **19/19**, đối chiếu được với số GPU và replay đã export. Triển khai cụm thực cần image, dịch vụ và kiểm tải nêu trong thiết kế.
 - `status` báo **14/14** và `grade` báo **61/67** điểm script. S1 đạt 19/25, S2 đạt 30/30 và S3 đạt 12/12. Speed-up tốt nhất là 1,32× infer và 1,18× train, dưới mục tiêu tự kiểm tạm thời của T4 là 3,0× infer và 1,8× train. Điểm chính thức còn phụ thuộc rubric và vấn đáp. [Điểm tự kiểm](../../results/score_public.json)
-- Đã dùng ChatGPT/Codex để đọc đề, chuẩn bị môi trường và notebook, ghi chẩn đoán S1, xây dựng dự đoán S2, sửa code CP2–CP4, chạy CLI trên laptop, phân tích số đo và soạn S3. Học viên chạy notebook trên Colab T4 và cung cấp ZIP. Codex kiểm hash và số liệu sau khi nhận ZIP. Kết quả CP3, CP4 và tự kiểm do CLI sinh trực tiếp.
+- Công cụ hỗ trợ sử dụng là ChatGPT/Codex, dùng cho code, nội dung bài nộp và đối chiếu kết quả. Học viên trực tiếp chạy notebook trên Colab T4 và cung cấp ZIP số đo.
 
 ## 7. Tài liệu tham khảo
 
@@ -58,9 +58,9 @@ Nguồn dùng trong [STACK.md](../../submission/s1/STACK.md)
 
 - Yêu cầu tương thích giữa CUDA runtime và driver, cùng các mã lỗi khi khởi tạo CUDA hoặc gọi kernel. [NVIDIA CUDA Compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html) · [CUDA Runtime API](https://docs.nvidia.com/cuda/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html)
 - Điều kiện tương thích của mã GPU và PTX trên Turing và Hopper. [NVIDIA Turing Compatibility Guide](https://docs.nvidia.com/cuda/turing-compatibility-guide/) · [NVIDIA Hopper Compatibility Guide](https://docs.nvidia.com/cuda/hopper-compatibility-guide/)
-- Cách PyTorch báo lỗi driver cũ và cách xem danh sách kiến trúc của wheel. [PyTorch CUDAFunctions.cpp](https://github.com/pytorch/pytorch/blob/main/c10/cuda/CUDAFunctions.cpp) · [PyTorch `torch.cuda.get_arch_list()`](https://docs.pytorch.org/docs/main/generated/torch.cuda.get_arch_list.html)
+- Cách PyTorch báo lỗi driver cũ. [PyTorch CUDAFunctions.cpp](https://github.com/pytorch/pytorch/blob/main/c10/cuda/CUDAFunctions.cpp)
 
 Nguồn triển khai S3
 
 - Giá T4 on-demand và cách chỉ định T4 cho node pool. [Bảng giá Google Cloud](https://cloud.google.com/products/compute/pricing/accelerator-optimized) · [GPU trên GKE](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/gpus)
-- Tín hiệu hàng đợi, lịch giữ replica và các probe của pod. [KEDA Prometheus](https://keda.sh/docs/2.21/scalers/prometheus/) · [KEDA Cron](https://keda.sh/docs/2.21/scalers/cron/) · [Kubernetes probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
+- Tín hiệu hàng đợi, lịch giữ replica, probe và rollout của pod. [KEDA Prometheus](https://keda.sh/docs/2.21/scalers/prometheus/) · [KEDA Cron](https://keda.sh/docs/2.21/scalers/cron/) · [Kubernetes probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/) · [Kubernetes rolling update](https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/)

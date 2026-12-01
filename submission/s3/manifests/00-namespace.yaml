@@ -10,4 +10,4 @@ metadata:
   namespace: logix
 spec:
   hard:
-    requests.nvidia.com/gpu: 2
+    requests.nvidia.com/gpu: 4
