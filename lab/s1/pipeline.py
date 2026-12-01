@@ -26,8 +26,8 @@ from lab.common import DATA
 
 IMAGE_SIZE = 64          # the camera crop size used at the sorting station
 BATCH_SIZE = 16
-INFER_BATCH = 16
-NUM_WORKERS = 1
+INFER_BATCH = 64
+NUM_WORKERS = 4
 MEAN, STD = (0.491, 0.482, 0.447), (0.247, 0.243, 0.262)
 
 
@@ -66,15 +66,20 @@ def infer_loader():
 def train_one_epoch(model, opt, loader, device) -> list[float]:
     model.train()
     losses = []
+    pending_losses = []
     for step, (x, y) in enumerate(loader):
         x, y = x.to(device), y.to(device)
         loss = F.cross_entropy(model(x), y)
         opt.zero_grad()
         loss.backward()
         opt.step()
-        losses.append(loss.item())
+        pending_losses.append(loss.detach())
         if step % 100 == 0:
+            losses.extend(torch.stack(pending_losses).tolist())
+            pending_losses.clear()
             print(f"  step {step:4d}  loss {np.mean(losses[-100:]):.3f}")
+    if pending_losses:
+        losses.extend(torch.stack(pending_losses).tolist())
     return losses
 
 
