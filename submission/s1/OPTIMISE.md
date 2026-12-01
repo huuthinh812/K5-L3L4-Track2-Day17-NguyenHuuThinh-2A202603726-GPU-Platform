@@ -28,5 +28,9 @@ Tỷ lệ chờ dữ liệu 28,2% mô tả lượt profile riêng. Benchmark tra
 | --- | --- | --- | --- | --- |
 | `baseline` | Train chờ batch và đồng bộ mỗi bước. Infer dành khoảng 64,5% thời gian ngoài `infer_step`. | Cấu hình gốc | 767,8 img/s train, 1.496,1 img/s infer | Dùng làm mốc so sánh cho các thử nghiệm trên cùng T4. |
 | `workers1` (dự kiến) | Chuẩn bị batch bằng tiến trình chính | `NUM_WORKERS = 1` | Chờ đo | Kiểm tra liệu chuẩn bị batch song song có bù được chi phí chạy worker. |
+| `loss_sync` (dự kiến) | `loss.item()` đồng bộ CUDA ở mỗi bước | Gom các loss đã detach thành tensor và đưa về CPU vào lúc in tiến độ | Chờ đo | Dự kiến tăng throughput train. Infer giữ cùng cấu hình với `workers1`. |
+| `infer_batch64` (dự kiến) | Batch 16 khiến chi phí gọi forward và đồng bộ lặp nhiều lần | Tăng riêng `INFER_BATCH` lên 64 | Chờ đo | Dự kiến tăng throughput infer. Cần đo lại p95 theo batch vì kích thước batch tăng. |
+| `workers4` (dự kiến) | Tiền xử lý có thể vẫn chiếm thời gian khi tăng batch infer | Tăng riêng số worker từ 1 lên 4 | Chờ đo | Có thể chậm hơn `infer_batch64` do tranh CPU và chi phí chuyển batch trên runtime có 2 vCPU. |
+| `infer_amp` (dự kiến) | Forward infer dùng FP32 | Dùng autocast FP16 trong forward CUDA | Chờ đo | Dự kiến giảm thời gian forward trên T4. Kiểm tra agreement từ 0,98 trở lên. |
 
-<!-- Sau mỗi lượt đo, thêm một hàng và dẫn đến JSON tương ứng. Phân tích ít nhất một thay đổi không giúp ích. -->
+Đo từng phiên bản theo thứ tự và so với phiên bản ngay trước nó. Chỉ chọn tag đáp ứng agreement và loss guard. Cần ít nhất ba lượt hợp lệ và giữ cả lượt có số đo cho thấy thay đổi không giúp ích. Khi runtime mới khác máy baseline ban đầu, đo lại cấu hình gốc trên chính runtime mới trước khi so sánh.
